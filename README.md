@@ -55,7 +55,7 @@ If the group has Topics enabled: open the topic, right-click a message, **Copy M
 
 ## What it handles
 
-- **Links under every message.** The sender's email (found from the form's email setting, or from the first answer that is an email address) is printed as plain text, so Telegram makes it tappable and it opens your mail app. Next to it: **Reply in Gmail** (a compose window with the address and subject filled in) and **Open response** (the response inside the form editor, visible to form editors only). With no email in the form, only **Open response** is shown.
+- **Links under every message.** The sender's email (found from the form's email setting, or from the first answer that is an email address) is printed as plain text, so Telegram makes it tappable and it opens your mail app. Next to it: **Reply in Gmail** (a compose window with the address and subject filled in) and **Open responses** (the form's Responses tab, for form editors only). Apps Script can't build a link to one exact response, because the id it returns differs from the one the editor uses. With no email in the form, only **Open responses** is shown.
 - **Hidden questions.** `TG_HIDE_TITLES` removes consent checkboxes and similar noise from the message. The answers still stay in the form.
 - **Skipped optional questions.** Labels come from the question titles, not from their position, so a skipped answer never shifts the others.
 - **Special characters.** `<`, `>` and `&` in answers are escaped, so Telegram never rejects the message.

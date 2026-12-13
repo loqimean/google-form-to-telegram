@@ -26,7 +26,7 @@ function onFormSubmit(e) {
   }));
 
   const email = findEmail(respondentEmail(response), items);
-  const footer = buildFooter(form.getTitle(), email, responseUrl(form, response));
+  const footer = buildFooter(form.getTitle(), email, responseUrl(form));
   const hide = parseList(PropertiesService.getScriptProperties().getProperty('TG_HIDE_TITLES'));
 
   buildMessages(form.getTitle(), filterHidden(items, hide), footer).forEach(sendMessage);
@@ -66,15 +66,19 @@ function findEmail(collected, items) {
   return hit ? hit.answer.trim() : '';
 }
 
-/** Link to this response inside the form editor (works for form editors only). */
-function responseUrl(form, response) {
+/**
+ * Link to the form's Responses tab (form editors only).
+ * A link to one exact response is not possible from Apps Script: the id that
+ * FormResponse.getId() returns is not the id the editor uses in `#response=`.
+ */
+function responseUrl(form) {
   if (typeof form.getId !== 'function') return '';
-  return 'https://docs.google.com/forms/d/' + form.getId() + '/edit#response=' + response.getId();
+  return 'https://docs.google.com/forms/d/' + form.getId() + '/edit#responses';
 }
 
 /**
  * Footer with the sender's email (Telegram makes it tappable, so it opens the
- * mail app), a "Reply in Gmail" compose link and a link to the response.
+ * mail app), a "Reply in Gmail" compose link and a link to the Responses tab.
  */
 function buildFooter(formTitle, email, url) {
   const lines = [];
@@ -91,7 +95,7 @@ function buildFooter(formTitle, email, url) {
     links.push('<a href="' + escapeHtml(compose) + '">Reply in Gmail</a>');
   }
   if (url) {
-    links.push('<a href="' + escapeHtml(url) + '">Open response</a>');
+    links.push('<a href="' + escapeHtml(url) + '">Open responses</a>');
   }
   if (links.length) lines.push(links.join(' · '));
   return lines.join('\n');

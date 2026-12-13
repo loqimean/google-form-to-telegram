@@ -37,7 +37,7 @@ If the group has Topics enabled: open the topic, right-click a message, **Copy M
 
 ### 4. Install the script
 
-1. Open the form → **⋮** → **Script editor** (or **Extensions → Apps Script**).
+1. Open the form → **⋮** (top right) → **Apps Script**. Older versions of Forms call it **Script editor**.
 2. Replace the default file with [`Code.gs`](./Code.gs).
 3. **Project settings → Script properties**, add:
 

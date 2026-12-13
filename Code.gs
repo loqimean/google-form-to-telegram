@@ -5,7 +5,7 @@
  * topic. Each answer is shown under its question title.
  *
  * Setup (details in README.md):
- *   1. Open the form -> Extensions -> Apps Script, paste this file.
+ *   1. Open the form -> top-right menu (three dots) -> Apps Script, paste this file.
  *   2. Project settings -> Script properties: add TG_TOKEN and TG_CHAT_ID
  *      (and TG_THREAD_ID for a forum topic, optional).
  *   3. Run `sendTestMessage` once to check the config.

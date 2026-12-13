@@ -18,12 +18,83 @@ const TG_MAX_FIELD_LENGTH = 1500; // per answer, before HTML escaping
 /** Trigger entry point. */
 function onFormSubmit(e) {
   const form = (e && e.source) || FormApp.getActiveForm();
-  const items = e.response.getItemResponses().map((r) => ({
+  const response = e.response;
+  const items = response.getItemResponses().map((r) => ({
     title: r.getItem().getTitle(),
     type: r.getItem().getType(),
     answer: r.getResponse(),
   }));
-  buildMessages(form.getTitle(), items).forEach(sendMessage);
+
+  const email = findEmail(respondentEmail(response), items);
+  const footer = buildFooter(form.getTitle(), email, responseUrl(form, response));
+  const hide = parseList(PropertiesService.getScriptProperties().getProperty('TG_HIDE_TITLES'));
+
+  buildMessages(form.getTitle(), filterHidden(items, hide), footer).forEach(sendMessage);
+}
+
+/** Drops answers whose question title contains any of the given words (case-insensitive). */
+function filterHidden(items, words) {
+  if (!words.length) return items;
+  return items.filter((item) => {
+    const title = String(item.title).toLowerCase();
+    return !words.some((w) => title.indexOf(w) !== -1);
+  });
+}
+
+function parseList(value) {
+  return String(value || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+/** Verified or "responder input" email, if the form collects one. */
+function respondentEmail(response) {
+  try {
+    return response.getRespondentEmail() || '';
+  } catch (err) {
+    return '';
+  }
+}
+
+/** Uses the collected email, else the first answer that is a single email address. */
+function findEmail(collected, items) {
+  if (EMAIL_RE.test(collected)) return collected;
+  const hit = items.find((i) => typeof i.answer === 'string' && EMAIL_RE.test(i.answer.trim()));
+  return hit ? hit.answer.trim() : '';
+}
+
+/** Link to this response inside the form editor (works for form editors only). */
+function responseUrl(form, response) {
+  if (typeof form.getId !== 'function') return '';
+  return 'https://docs.google.com/forms/d/' + form.getId() + '/edit#response=' + response.getId();
+}
+
+/**
+ * Footer with the sender's email (Telegram makes it tappable, so it opens the
+ * mail app), a "Reply in Gmail" compose link and a link to the response.
+ */
+function buildFooter(formTitle, email, url) {
+  const lines = [];
+  if (email) {
+    lines.push('✉️ ' + escapeHtml(email));
+  }
+  const links = [];
+  if (email) {
+    const compose =
+      'https://mail.google.com/mail/?view=cm&fs=1&to=' +
+      encodeURIComponent(email) +
+      '&su=' +
+      encodeURIComponent('Re: ' + formTitle);
+    links.push('<a href="' + escapeHtml(compose) + '">Reply in Gmail</a>');
+  }
+  if (url) {
+    links.push('<a href="' + escapeHtml(url) + '">Open response</a>');
+  }
+  if (links.length) lines.push(links.join(' · '));
+  return lines.join('\n');
 }
 
 /** Creates the form-submit trigger. Run once; safe to run again. */
@@ -45,14 +116,17 @@ function sendTestMessage() {
 /**
  * Builds one or more HTML messages (each within Telegram's length limit).
  * Pure function: no Apps Script services are used, so it is easy to test.
+ * `footer` (optional, already HTML) is appended as the last block.
  */
-function buildMessages(formTitle, items) {
+function buildMessages(formTitle, items, footer) {
   const header = '<b>New response: ' + escapeHtml(formTitle) + '</b>';
   const messages = [];
   let current = header;
 
-  items.forEach((item) => {
-    const block = renderItem(item);
+  const blocks = items.map(renderItem);
+  if (footer) blocks.push(footer);
+
+  blocks.forEach((block) => {
     if (current.length + 2 + block.length > TG_MAX_LENGTH) {
       messages.push(current);
       current = block;

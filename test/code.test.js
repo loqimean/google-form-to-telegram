@@ -95,3 +95,51 @@ test('Telegram error throws without leaking the token', () => {
   const { sandbox } = load({ props: { TG_TOKEN: 'SECRET', TG_CHAT_ID: '1' }, status: 400, body: '{"description":"chat not found"}' });
   assert.throws(() => sandbox.sendTestMessage(), (err) => /Telegram error 400/.test(err.message) && !err.message.includes('SECRET'));
 });
+
+const fullEvent = ({ email = '', respondentEmail, items }) => ({
+  source: { getTitle: () => 'Contact', getId: () => 'FORM_ID' },
+  response: {
+    getId: () => 'RESP_ID',
+    getRespondentEmail: () => respondentEmail ?? email,
+    getItemResponses: () => items,
+  },
+});
+
+test('hides questions whose title contains a word from TG_HIDE_TITLES', () => {
+  const { sandbox, calls } = load({ props: { TG_TOKEN: 't', TG_CHAT_ID: '1', TG_HIDE_TITLES: ' Consent , privacy' } });
+  sandbox.onFormSubmit(fullEvent({ items: [item('Name', 'Jane'), item('Data processing CONSENT', 'Yes'), item('Privacy policy', 'Yes')] }));
+  const text = calls[0].payload.text;
+  assert.match(text, /<b>Name<\/b>/);
+  assert.doesNotMatch(text, /consent|Privacy/i);
+});
+
+test('footer has response link, email and Gmail compose link', () => {
+  const { sandbox, calls } = load({ props: { TG_TOKEN: 't', TG_CHAT_ID: '1' } });
+  sandbox.onFormSubmit(fullEvent({ items: [item('Email', 'jane+x@example.com'), item('Message', 'hi')] }));
+  const text = calls[0].payload.text;
+  assert.match(text, /✉️ jane\+x@example\.com/);
+  assert.match(text, /<a href="https:\/\/mail\.google\.com\/mail\/\?view=cm&amp;fs=1&amp;to=jane%2Bx%40example\.com&amp;su=Re%3A%20Contact">Reply in Gmail<\/a>/);
+  assert.match(text, /<a href="https:\/\/docs\.google\.com\/forms\/d\/FORM_ID\/edit#response=RESP_ID">Open response<\/a>$/);
+});
+
+test('collected respondent email wins over answers', () => {
+  const { sandbox, calls } = load({ props: { TG_TOKEN: 't', TG_CHAT_ID: '1' } });
+  sandbox.onFormSubmit(fullEvent({ respondentEmail: 'verified@example.com', items: [item('Email', 'other@example.com')] }));
+  assert.match(calls[0].payload.text, /✉️ verified@example\.com/);
+});
+
+test('no email anywhere: only the response link, no mail lines', () => {
+  const { sandbox, calls } = load({ props: { TG_TOKEN: 't', TG_CHAT_ID: '1' } });
+  sandbox.onFormSubmit(fullEvent({ items: [item('Message', 'not an email')] }));
+  const text = calls[0].payload.text;
+  assert.doesNotMatch(text, /✉️|Gmail/);
+  assert.match(text, /Open response/);
+});
+
+test('getRespondentEmail throwing does not break the run', () => {
+  const { sandbox, calls } = load({ props: { TG_TOKEN: 't', TG_CHAT_ID: '1' } });
+  const e = fullEvent({ items: [item('Message', 'hi')] });
+  e.response.getRespondentEmail = () => { throw new Error('no scope'); };
+  sandbox.onFormSubmit(e);
+  assert.equal(calls.length, 1);
+});

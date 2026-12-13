@@ -46,6 +46,7 @@ If the group has Topics enabled: open the topic, right-click a message, **Copy M
    | `TG_TOKEN` | bot token |
    | `TG_CHAT_ID` | chat id |
    | `TG_THREAD_ID` | topic id (optional) |
+   | `TG_HIDE_TITLES` | comma-separated words; questions whose title contains one are left out, e.g. `consent, privacy` (optional) |
 
    The token lives in Script properties, not in the code, so you can share or commit the script safely.
 4. Select `sendTestMessage` in the toolbar and press **Run**. Allow the permissions. For your own script Google shows an "unverified app" warning: **Advanced → Go to project**. A test message should arrive in Telegram.
@@ -54,6 +55,8 @@ If the group has Topics enabled: open the topic, right-click a message, **Copy M
 
 ## What it handles
 
+- **Links under every message.** The sender's email (found from the form's email setting, or from the first answer that is an email address) is printed as plain text, so Telegram makes it tappable and it opens your mail app. Next to it: **Reply in Gmail** (a compose window with the address and subject filled in) and **Open response** (the response inside the form editor, visible to form editors only). With no email in the form, only **Open response** is shown.
+- **Hidden questions.** `TG_HIDE_TITLES` removes consent checkboxes and similar noise from the message. The answers still stay in the form.
 - **Skipped optional questions.** Labels come from the question titles, not from their position, so a skipped answer never shifts the others.
 - **Special characters.** `<`, `>` and `&` in answers are escaped, so Telegram never rejects the message.
 - **Long answers.** Answers are shortened, and long responses are split into several messages (Telegram's limit is 4096 characters).
